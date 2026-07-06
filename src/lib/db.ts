@@ -18,24 +18,28 @@ export async function initDb() {
   
   console.log('Initializing database tables...');
   try {
-    // Execute all table creation statements in a single batch query (1 network roundtrip)
+    // Execute table creation statements sequentially (Neon client does not support multi-statement parameterized queries)
+    await sql`CREATE EXTENSION IF NOT EXISTS vector;`;
+    
     await sql`
-      CREATE EXTENSION IF NOT EXISTS vector;
-      
       CREATE TABLE IF NOT EXISTS users (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         username VARCHAR(255) UNIQUE NOT NULL,
         password_hash VARCHAR(255) NOT NULL,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
       );
-      
+    `;
+    
+    await sql`
       CREATE TABLE IF NOT EXISTS workspaces (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         user_id UUID REFERENCES users(id) ON DELETE CASCADE,
         name VARCHAR(255) NOT NULL,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
       );
-      
+    `;
+    
+    await sql`
       CREATE TABLE IF NOT EXISTS documents (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         workspace_id UUID REFERENCES workspaces(id) ON DELETE CASCADE,
@@ -45,7 +49,9 @@ export async function initDb() {
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
         UNIQUE(workspace_id, hash)
       );
-      
+    `;
+    
+    await sql`
       CREATE TABLE IF NOT EXISTS chunks (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         workspace_id UUID REFERENCES workspaces(id) ON DELETE CASCADE,
@@ -54,7 +60,9 @@ export async function initDb() {
         embedding vector(768),
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
       );
-      
+    `;
+    
+    await sql`
       CREATE TABLE IF NOT EXISTS tasks (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         workspace_id UUID REFERENCES workspaces(id) ON DELETE CASCADE,
@@ -63,7 +71,9 @@ export async function initDb() {
         status VARCHAR(50) DEFAULT 'pending',
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
       );
-      
+    `;
+    
+    await sql`
       CREATE TABLE IF NOT EXISTS tool_calls (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         workspace_id UUID REFERENCES workspaces(id) ON DELETE CASCADE,
